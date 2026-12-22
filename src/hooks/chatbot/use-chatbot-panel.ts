@@ -4,6 +4,7 @@ import { createPreviewDismissedMarkerMessage } from '#/lib/chatbot';
 import { useUser } from '#/stores/user';
 import { useRouter } from '@tanstack/react-router';
 import { useCallback, useRef, useState } from 'react';
+import type { UIMessage } from '@tanstack/ai-react';
 import { useChatbotPanelActions } from './use-chatbot-panel-actions';
 import {
   useChatbotPanelChat,
@@ -29,6 +30,9 @@ export function useChatbotPanel() {
   );
   const handlePreviewDismissStartRef = useRef(async () => {});
   const handlePreviewDismissSuccessRef = useRef(async () => {});
+  const chatSetMessagesRef = useRef<(messages: ReadonlyArray<UIMessage>) => void>(
+    () => {},
+  );
   const preview = useChatbotPreview({
     getActiveSessionId: () => activeSessionIdRef.current,
     getActiveRequestId: () => activeRequestIdRef.current,
@@ -36,24 +40,29 @@ export function useChatbotPanel() {
     onConfirmSuccess: (result) => handlePreviewConfirmSuccessRef.current(result),
     onDismissSuccess: () => handlePreviewDismissSuccessRef.current(),
   });
-  const pendingPreviewRef = useRef(preview.state.pendingPreview);
   const router = useRouter();
   const user = useUser();
   const [composerResetVersion, setComposerResetVersion] = useState(0);
 
+  const setSessionMessages = useCallback(
+    (messages: ReadonlyArray<UIMessage>) => chatSetMessagesRef.current(messages),
+    [],
+  );
+  const sessions = useChatbotSessions({
+    userId: user?.id,
+    setMessages: setSessionMessages,
+    setPendingPreview: preview.actions.setPendingPreview,
+  });
   const chat = useChatbotPanelChat({
+    threadId: sessions.state.activeSessionId ?? 'chatbot-new',
+    sessionMessages: sessions.state.activeMessages,
     activeSessionIdRef,
     activeRequestIdRef,
-    pendingPreviewRef,
+    pendingPreview: preview.state.pendingPreview,
     onCustomEvent: preview.actions.handleCustomEvent,
     onPersistAssistantMessage: (args) => persistAssistantMessageRef.current(args),
   });
-  const sessions = useChatbotSessions({
-    userId: user?.id,
-    setMessages: chat.setMessages,
-    setPendingPreview: preview.actions.setPendingPreview,
-  });
-  useSyncedRefValue(pendingPreviewRef, preview.state.pendingPreview);
+  chatSetMessagesRef.current = chat.setMessages;
   useSyncedRefValue(activeSessionIdRef, sessions.state.activeSessionId);
   useSyncedRefValue(
     persistAssistantMessageRef,

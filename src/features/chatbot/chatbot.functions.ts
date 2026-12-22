@@ -26,7 +26,7 @@ export const listChatbotSessions = createServerFn({ method: 'GET' }).handler(
 );
 
 export const getChatbotSessionDetail = createServerFn({ method: 'POST' })
-  .inputValidator(chatSessionInputSchema)
+  .validator(chatSessionInputSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return (await getChatSessionDetail(userId, data.chatSessionId)) as any;
@@ -47,21 +47,21 @@ export const createChatbotSession = createServerFn({ method: 'POST' }).handler(
 );
 
 export const confirmChatbotPreviewTransaksi = createServerFn({ method: 'POST' })
-  .inputValidator(confirmTransaksiPreviewSchema)
+  .validator(confirmTransaksiPreviewSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return (await confirmChatbotPreview(userId, data)) as any;
   });
 
 export const dismissChatbotPreviewSession = createServerFn({ method: 'POST' })
-  .inputValidator(dismissTransaksiPreviewSchema)
+  .validator(dismissTransaksiPreviewSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return (await dismissChatbotPreview(userId, data.chatSessionId)) as any;
   });
 
 export const patchChatbotPreviewItemDraft = createServerFn({ method: 'POST' })
-  .inputValidator(patchTransaksiPreviewItemSchema)
+  .validator(patchTransaksiPreviewItemSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return (await patchChatbotPreviewItem(userId, data)) as any;
@@ -70,7 +70,7 @@ export const patchChatbotPreviewItemDraft = createServerFn({ method: 'POST' })
 export const persistChatbotAssistantSessionMessage = createServerFn({
   method: 'POST',
 })
-  .inputValidator(persistAssistantChatMessageSchema)
+  .validator(persistAssistantChatMessageSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return (await persistAssistantChatMessage(userId, data)) as any;

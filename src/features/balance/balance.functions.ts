@@ -11,7 +11,7 @@ export const getBalanceSummaryData = createServerFn({ method: 'GET' }).handler(
 );
 
 export const saveBalanceSettings = createServerFn({ method: 'POST' })
-  .inputValidator(upsertBalanceSettingsSchema)
+  .validator(upsertBalanceSettingsSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return upsertBalanceSettings(userId, data);

@@ -1,6 +1,7 @@
 import { Button } from '#/components/selia/button';
 import { Card } from '#/components/selia/card';
 import {
+  checkLanggananPushSubscription,
   deleteLanggananPushSubscriptionByEndpoint,
   postLanggananPushSubscription,
 } from '#/features/langganan/langganan.functions';
@@ -8,6 +9,7 @@ import type { LanggananPushState, LanggananPushStatus } from '#/types/langganan'
 import { useRouter } from '@tanstack/react-router';
 import { BellRing, BellOff, Smartphone } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { getPushServiceWorkerRegistration } from '#/lib/push-service-worker';
 import { toastManager } from '../selia/toast';
 import { getLanggananToastError } from './langganan-page.helpers';
 
@@ -23,9 +25,6 @@ type SerializedBrowserSubscription = {
     auth?: string;
   };
 };
-
-const PUSH_SERVICE_WORKER_PATH = '/push-sw.js';
-const PUSH_SERVICE_WORKER_TIMEOUT_MS = 10_000;
 
 function isPushSupported() {
   return (
@@ -70,94 +69,38 @@ function urlBase64ToUint8Array(value: string) {
   return outputArray;
 }
 
-function withTimeout<T>(promise: Promise<T>, message: string) {
-  let timeoutId: number | undefined;
-
-  const timeout = new Promise<never>((_resolve, reject) => {
-    timeoutId = window.setTimeout(() => {
-      reject(new Error(message));
-    }, PUSH_SERVICE_WORKER_TIMEOUT_MS);
-  });
-
-  return Promise.race([promise, timeout]).finally(() => {
-    if (timeoutId) {
-      window.clearTimeout(timeoutId);
-    }
-  });
-}
-
-function isPushServiceWorker(worker: ServiceWorker | null) {
-  if (!worker) {
-    return false;
-  }
-
-  return new URL(worker.scriptURL).pathname === PUSH_SERVICE_WORKER_PATH;
-}
-
-function isPushServiceWorkerRegistration(
-  registration: ServiceWorkerRegistration,
+function isSubscriptionForVapidKey(
+  subscription: PushSubscription,
+  publicKey: string,
 ) {
-  return [registration.active, registration.waiting, registration.installing].some(
-    isPushServiceWorker,
+  const applicationServerKey = subscription.options.applicationServerKey;
+  if (!applicationServerKey) return false;
+
+  const expected = urlBase64ToUint8Array(publicKey);
+  const actual = new Uint8Array(applicationServerKey);
+  return (
+    actual.length === expected.length &&
+    actual.every((byte, index) => byte === expected[index])
   );
 }
 
-async function waitForRegistrationActivation(
-  registration: ServiceWorkerRegistration,
-) {
-  if (isPushServiceWorker(registration.active)) {
-    return registration;
-  }
-
-  const pendingWorker =
-    [registration.installing, registration.waiting].find(isPushServiceWorker) ??
-    registration.installing ??
-    registration.waiting;
-
-  if (!pendingWorker) {
-    return registration;
-  }
-
-  if (pendingWorker.state === 'activated') {
-    return registration;
-  }
-
-  await new Promise<void>((resolve, reject) => {
-    pendingWorker.addEventListener('statechange', () => {
-      if (pendingWorker.state === 'activated') {
-        resolve();
-      }
-
-      if (pendingWorker.state === 'redundant') {
-        reject(new Error('Service worker notifikasi gagal aktif.'));
-      }
-    });
-  });
-
-  return registration;
+function serializeSubscription(subscription: PushSubscription) {
+  return subscription.toJSON() as SerializedBrowserSubscription;
 }
 
-async function getPushServiceWorkerRegistration() {
-  const registration = await withTimeout(
-    navigator.serviceWorker.getRegistrations().then(async (registrations) => {
-      const existingPushRegistration = registrations.find(
-        isPushServiceWorkerRegistration,
-      );
-
-      return (
-        existingPushRegistration ??
-        navigator.serviceWorker.register(PUSH_SERVICE_WORKER_PATH, {
-          scope: '/',
-        })
-      );
-    }),
-    'Service worker notifikasi belum siap. Coba refresh halaman lalu aktifkan lagi.',
-  );
-
-  return withTimeout(
-    waitForRegistrationActivation(registration),
-    'Service worker notifikasi belum aktif. Coba refresh halaman lalu aktifkan lagi.',
-  );
+function getSubscriptionInput(subscription: SerializedBrowserSubscription) {
+  if (!subscription.endpoint || !subscription.keys?.p256dh || !subscription.keys.auth) {
+    return null;
+  }
+  return {
+    endpoint: subscription.endpoint,
+    expirationTime: subscription.expirationTime ?? null,
+    keys: {
+      p256dh: subscription.keys.p256dh,
+      auth: subscription.keys.auth,
+    },
+    userAgent: navigator.userAgent,
+  };
 }
 
 function getStatusCopy(status: LanggananPushStatus, activeSubscriptionCount: number) {
@@ -198,11 +141,12 @@ export function LanggananPushNotificationCard({
   initialState,
 }: LanggananPushNotificationCardProps) {
   const router = useRouter();
-  const [status, setStatus] = useState<LanggananPushStatus>(initialState.status);
+  const [status, setStatus] = useState<LanggananPushStatus>('inactive');
   const [activeSubscriptionCount, setActiveSubscriptionCount] = useState(
     initialState.activeSubscriptionCount,
   );
   const [localEndpoint, setLocalEndpoint] = useState<string | null>(null);
+  const [isChecking, setIsChecking] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const iosNeedsHomeScreen = useMemo(
     () => isIosDevice() && !isStandaloneDisplay(),
@@ -221,45 +165,58 @@ export function LanggananPushNotificationCard({
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
 
     async function syncBrowserState() {
+      setIsChecking(true);
+      let endpoint: string | null = null;
+      let nextStatus: LanggananPushStatus = 'inactive';
+
       if (!initialState.vapidPublicKey || !isPushSupported()) {
-        setStatus('unsupported');
-        return;
-      }
-
-      if (Notification.permission === 'denied') {
-        setStatus('denied');
-        return;
-      }
-
-      let subscription: PushSubscription | null = null;
-
-      try {
-        const registration = await getPushServiceWorkerRegistration();
-        subscription = await registration.pushManager.getSubscription();
-      } catch (_error) {
-        subscription = null;
+        nextStatus = 'unsupported';
+      } else if (Notification.permission === 'denied') {
+        nextStatus = 'denied';
+      } else {
+        try {
+          const registration = await getPushServiceWorkerRegistration();
+          const subscription = await registration.pushManager.getSubscription();
+          if (cancelled) return;
+          if (subscription && isSubscriptionForVapidKey(subscription, initialState.vapidPublicKey)) {
+            const timer = window.setTimeout(() => controller.abort(), 10_000);
+            try {
+              const active = await checkLanggananPushSubscription({
+                data: { endpoint: subscription.endpoint },
+                signal: controller.signal,
+              });
+              if (active) {
+                endpoint = subscription.endpoint;
+                nextStatus = 'active';
+              }
+            } finally {
+              window.clearTimeout(timer);
+            }
+          }
+        } catch {
+          // Leave the device inactive until its account can be verified.
+        }
       }
 
       if (cancelled) {
         return;
       }
 
-      setLocalEndpoint(subscription?.endpoint ?? null);
-      setStatus(
-        subscription || initialState.activeSubscriptionCount > 0
-          ? 'active'
-          : 'inactive',
-      );
+      setLocalEndpoint(endpoint);
+      setStatus(nextStatus);
+      setIsChecking(false);
     }
 
     void syncBrowserState();
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
-  }, [initialState.activeSubscriptionCount, initialState.vapidPublicKey]);
+  }, [initialState.vapidPublicKey]);
 
   const handleActivate = async () => {
     if (!initialState.vapidPublicKey || !isPushSupported()) {
@@ -278,32 +235,28 @@ export function LanggananPushNotificationCard({
       }
 
       const registration = await getPushServiceWorkerRegistration();
-      const existingSubscription = await registration.pushManager.getSubscription();
-      const subscription =
-        existingSubscription ??
-        (await registration.pushManager.subscribe({
+      let existingSubscription = await registration.pushManager.getSubscription();
+      if (
+        existingSubscription &&
+        !isSubscriptionForVapidKey(existingSubscription, initialState.vapidPublicKey)
+      ) {
+        await existingSubscription.unsubscribe();
+        existingSubscription = null;
+      }
+      const subscription = existingSubscription ?? (await registration.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: urlBase64ToUint8Array(initialState.vapidPublicKey),
         }));
-      const serialized = subscription.toJSON() as SerializedBrowserSubscription;
+      const serialized = serializeSubscription(subscription);
 
-      if (!serialized.endpoint || !serialized.keys?.p256dh || !serialized.keys.auth) {
+      const data = getSubscriptionInput(serialized);
+      if (!data) {
         throw new Error('Data subscription push dari browser tidak lengkap.');
       }
 
-      await postLanggananPushSubscription({
-        data: {
-          endpoint: serialized.endpoint,
-          expirationTime: serialized.expirationTime ?? null,
-          keys: {
-            p256dh: serialized.keys.p256dh,
-            auth: serialized.keys.auth,
-          },
-          userAgent: navigator.userAgent,
-        },
-      });
+      await postLanggananPushSubscription({ data });
 
-      setLocalEndpoint(serialized.endpoint);
+      setLocalEndpoint(data.endpoint);
       setStatus('active');
       setActiveSubscriptionCount((value) => Math.max(value, 1));
       await router.invalidate();
@@ -329,7 +282,6 @@ export function LanggananPushNotificationCard({
   const handleDeactivate = async () => {
     if (!localEndpoint) {
       setStatus('inactive');
-      setActiveSubscriptionCount(0);
       return;
     }
 
@@ -343,7 +295,9 @@ export function LanggananPushNotificationCard({
           endpoint: localEndpoint,
         },
       });
-      await subscription?.unsubscribe();
+      if (subscription?.endpoint === localEndpoint) {
+        await subscription.unsubscribe();
+      }
 
       setLocalEndpoint(null);
       setStatus('inactive');
@@ -368,7 +322,7 @@ export function LanggananPushNotificationCard({
     }
   };
 
-  const canActivate = status === 'inactive' || (status === 'active' && !localEndpoint);
+  const canActivate = status === 'inactive';
   const canDeactivate = status === 'active' && Boolean(localEndpoint);
 
   return (
@@ -384,7 +338,7 @@ export function LanggananPushNotificationCard({
               <span
                 className={`rounded-full px-2 py-0.5 text-xs font-medium ${getStatusTone(status)}`}
               >
-                {description}
+                {isChecking ? 'Memeriksa perangkat' : description}
               </span>
             </div>
             {detailMessages.length > 0 ? (
@@ -402,7 +356,7 @@ export function LanggananPushNotificationCard({
               size='sm'
               className='text-sm'
               progress={isSaving}
-              disabled={isSaving}
+              disabled={isChecking || isSaving}
               onClick={handleDeactivate}
             >
               <BellOff className='size-4' />
@@ -414,7 +368,7 @@ export function LanggananPushNotificationCard({
               size='sm'
               className='text-sm ring-0'
               progress={isSaving}
-              disabled={!canActivate || isSaving}
+              disabled={isChecking || !canActivate || isSaving}
               onClick={handleActivate}
             >
               <BellRing className='size-4' />

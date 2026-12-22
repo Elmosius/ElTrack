@@ -20,21 +20,21 @@ export const getListKategori = createServerFn({ method: 'GET' }).handler(
 );
 
 export const postKategori = createServerFn({ method: 'POST' })
-  .inputValidator(createKategoriSchema)
+  .validator(createKategoriSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return createKategori(userId, data);
   });
 
 export const patchKategori = createServerFn({ method: 'POST' })
-  .inputValidator(updateKategoriSchema)
+  .validator(updateKategoriSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return updateKategori(userId, data);
   });
 
 export const deleteKategoriById = createServerFn({ method: 'POST' })
-  .inputValidator(deleteKategoriSchema)
+  .validator(deleteKategoriSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return deleteKategori(userId, data);

@@ -12,6 +12,6 @@ export {
 } from './services/langganan.service.server';
 export {
   deleteLanggananPushSubscriptionService as deleteLanggananPushSubscription,
-  getLanggananPushStateService as getLanggananPushState,
+  isLanggananPushSubscriptionActive,
   saveLanggananPushSubscriptionService as saveLanggananPushSubscription,
 } from './services/langganan-push.service.server';

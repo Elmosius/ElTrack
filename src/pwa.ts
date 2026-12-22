@@ -1,17 +1,11 @@
-import { registerSW } from 'virtual:pwa-register';
+import { getPushServiceWorkerRegistration } from './lib/push-service-worker';
 
-registerSW({
-  immediate: true,
-  onNeedReload() {},
-  onRegisteredSW(_swUrl, registration) {
-    if (!registration) {
-      return;
-    }
-
+void getPushServiceWorkerRegistration()
+  .then((registration) => {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && navigator.onLine) {
-        void registration.update();
+        void registration.update().catch(() => undefined);
       }
     });
-  },
-});
+  })
+  .catch(() => undefined);

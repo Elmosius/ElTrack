@@ -10,21 +10,30 @@ self.addEventListener('push', (event) => {
   let payload = {};
 
   try {
-    payload = event.data ? event.data.json() : {};
+    const parsed = event.data ? event.data.json() : {};
+    payload = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
   } catch (_error) {
     payload = {};
   }
 
-  const title = payload.title || 'Reminder Langganan';
+  let url = '/langganan';
+  if (typeof payload.url === 'string') {
+    try {
+      const candidate = new URL(payload.url, self.location.origin);
+      if (candidate.origin === self.location.origin) {
+        url = `${candidate.pathname}${candidate.search}${candidate.hash}`;
+      }
+    } catch (_error) {
+      url = '/langganan';
+    }
+  }
+  const title = typeof payload.title === 'string' ? payload.title : 'Reminder Langganan';
   const options = {
-    body: payload.body || 'Ada langganan yang perlu dicek.',
+    body: typeof payload.body === 'string' ? payload.body : 'Ada langganan yang perlu dicek.',
     icon: '/logo192.png',
     badge: '/logo192.png',
-    tag: payload.tag || 'langganan-reminder',
-    data: {
-      url: payload.url || '/langganan',
-      ...(payload.data || {}),
-    },
+    tag: typeof payload.tag === 'string' ? payload.tag : 'langganan-reminder',
+    data: { url },
   };
 
   event.waitUntil(self.registration.showNotification(title, options));
@@ -33,7 +42,13 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
-  const targetUrl = new URL(event.notification.data?.url || '/langganan', self.location.origin).href;
+  let targetUrl = new URL('/langganan', self.location.origin).href;
+  try {
+    const candidate = new URL(event.notification.data?.url || '/langganan', self.location.origin);
+    if (candidate.origin === self.location.origin) targetUrl = candidate.href;
+  } catch (_error) {
+    targetUrl = new URL('/langganan', self.location.origin).href;
+  }
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {

@@ -20,21 +20,21 @@ export const getGoalsData = createServerFn({ method: 'GET' }).handler(
 );
 
 export const postSavingGoal = createServerFn({ method: 'POST' })
-  .inputValidator(createSavingGoalSchema)
+  .validator(createSavingGoalSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return createSavingGoal(userId, data);
   });
 
 export const patchSavingGoal = createServerFn({ method: 'POST' })
-  .inputValidator(updateSavingGoalSchema)
+  .validator(updateSavingGoalSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return updateSavingGoal(userId, data);
   });
 
 export const deleteSavingGoalById = createServerFn({ method: 'POST' })
-  .inputValidator(deleteSavingGoalSchema)
+  .validator(deleteSavingGoalSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return deleteSavingGoal(userId, data);

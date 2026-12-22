@@ -3,8 +3,8 @@ import { createServerFn } from '@tanstack/react-start';
 import {
   createLanggananSchema,
   deleteLanggananSchema,
-  deletePushSubscriptionSchema,
   payLanggananSchema,
+  pushSubscriptionEndpointSchema,
   pushSubscriptionSchema,
   setLanggananStatusSchema,
   updateLanggananSchema,
@@ -14,7 +14,7 @@ import {
   deleteLangganan,
   deleteLanggananPushSubscription,
   getLanggananPageData,
-  getLanggananPushState,
+  isLanggananPushSubscriptionActive,
   payLangganan,
   saveLanggananPushSubscription,
   setLanggananStatus,
@@ -29,49 +29,49 @@ export const getLanggananData = createServerFn({ method: 'GET' }).handler(
 );
 
 export const postLangganan = createServerFn({ method: 'POST' })
-  .inputValidator(createLanggananSchema)
+  .validator(createLanggananSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return createLangganan(userId, data);
   });
 
 export const patchLangganan = createServerFn({ method: 'POST' })
-  .inputValidator(updateLanggananSchema)
+  .validator(updateLanggananSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return updateLangganan(userId, data);
   });
 
 export const patchLanggananStatus = createServerFn({ method: 'POST' })
-  .inputValidator(setLanggananStatusSchema)
+  .validator(setLanggananStatusSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return setLanggananStatus(userId, data);
   });
 
 export const postLanggananPayment = createServerFn({ method: 'POST' })
-  .inputValidator(payLanggananSchema)
+  .validator(payLanggananSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return payLangganan(userId, data);
   });
 
 export const deleteLanggananById = createServerFn({ method: 'POST' })
-  .inputValidator(deleteLanggananSchema)
+  .validator(deleteLanggananSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return deleteLangganan(userId, data);
   });
 
-export const getLanggananPushNotificationState = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  const userId = await requireSessionUserId();
-  return getLanggananPushState(userId);
-});
+export const checkLanggananPushSubscription = createServerFn({ method: 'POST' })
+  .validator(pushSubscriptionEndpointSchema)
+  .handler(async ({ data }) => {
+    const userId = await requireSessionUserId();
+    return isLanggananPushSubscriptionActive(userId, data.endpoint);
+  });
 
 export const postLanggananPushSubscription = createServerFn({ method: 'POST' })
-  .inputValidator(pushSubscriptionSchema)
+  .validator(pushSubscriptionSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return saveLanggananPushSubscription(userId, data);
@@ -80,7 +80,7 @@ export const postLanggananPushSubscription = createServerFn({ method: 'POST' })
 export const deleteLanggananPushSubscriptionByEndpoint = createServerFn({
   method: 'POST',
 })
-  .inputValidator(deletePushSubscriptionSchema)
+  .validator(pushSubscriptionEndpointSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return deleteLanggananPushSubscription(userId, data);
