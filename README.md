@@ -13,7 +13,7 @@ Tujuan utama ElTrack adalah membuat pencatatan keuangan harian terasa lebih sede
 
 ## Release
 
-Version: **1.0.0-beta.14**
+Version: **1.0.0-beta.16**
 
 Status: **Beta**
 
@@ -24,9 +24,10 @@ Fokus versi sekarang:
 - dashboard home
 - Goals untuk target menabung dan investasi berbasis Kantong
 - Langganan untuk subscription dan tagihan rutin dengan reminder in-app dan Web Push
-- hotfix aktivasi Web Push agar tidak loading terus di production
+- aktivasi Web Push per akun, dengan satu service worker untuk build production
 - dropdown Catatan Keuangan mobile yang aman untuk opsi panjang
 - chatbot AI dengan insight finansial read-only dan prompt keamanan yang lebih ketat
+- pembaruan dependency utama dan perbaikan navigasi keyboard kalender
 
 ## Fitur
 
