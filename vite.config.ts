@@ -21,7 +21,11 @@ const config = defineConfig({
     VitePWA({
       injectRegister: false,
       manifestFilename: 'manifest.json',
-      outDir: '.output/public',
+      integration: {
+        configureOptions(config, options) {
+          options.outDir = config.environments.client.build.outDir
+        },
+      },
       registerType: 'autoUpdate',
       includeManifestIcons: false,
       manifest: {
