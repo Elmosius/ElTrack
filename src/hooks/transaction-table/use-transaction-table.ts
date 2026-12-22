@@ -89,6 +89,7 @@ export function useTransactionTableBody() {
   const kantongOptions = useTransactionTableStore((state) => state.kantongOptions);
   const metodePembayaranOptions = useTransactionTableStore((state) => state.metodePembayaranOptions);
   const tipeOptions = useTransactionTableStore((state) => state.tipeOptions);
+  const categories = useTransactionTableStore((state) => state.categories);
   const actions = useTransactionTableStore(
     useShallow(selectTransactionTableBodyActions),
   );
@@ -108,6 +109,7 @@ export function useTransactionTableBody() {
     metodePembayaranOptions,
     tipeOptions,
   });
+  const categoryMap = useTransactionTableOptionMap(categories);
 
   return {
     filteredRows,
@@ -119,6 +121,7 @@ export function useTransactionTableBody() {
     kantongMap,
     metodePembayaranMap,
     tipeMap,
+    categoryMap,
     ...actions,
   };
 }

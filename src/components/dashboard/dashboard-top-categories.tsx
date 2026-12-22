@@ -22,7 +22,7 @@ export function DashboardTopCategories({ categories, isEmpty }: DashboardTopCate
       <CardBody className='space-y-3'>
         {categories.length === 0 ? (
           <div className='space-y-4 rounded-xl border border-dashed border-card-separator px-4 py-6'>
-            <p className='text-sm text-muted'>{isEmpty ? 'Belum ada transaksi di bulan ini. Tambahkan transaksi pertamamu untuk mulai melihat insight.' : 'Belum ada kategori pengeluaran yang bisa dibandingkan untuk periode ini.'}</p>
+            <p className='text-sm text-muted'>{isEmpty ? 'Belum ada penghasilan atau pengeluaran bulan ini.' : 'Belum ada kategori pengeluaran yang bisa dibandingkan untuk periode ini.'}</p>
             {isEmpty ? (
               <Link to='/catatan-keuangan'>
                 <Button size='sm' className={'text-sm ring-accent'}>

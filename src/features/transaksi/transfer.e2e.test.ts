@@ -8,6 +8,9 @@ import { Kantong } from '#/db/models/kantong.server';
 import { Tipe } from '#/db/models/tipe.server';
 import { Transaksi } from '#/db/models/transaksi.server';
 import { Kategori } from '#/db/models/kategori.server';
+import { SavingGoal } from '#/db/models/saving-goal.server';
+import { createSavingGoalService, getGoalsPageDataService } from '#/features/goals/services/goals.service.server';
+import { deleteTransaksiService } from './services/transaksi.service.server';
 
 describe('Transfer Antar Kantong - Opaque-Box E2E Tests', () => {
   beforeAll(async () => {
@@ -54,6 +57,7 @@ describe('Transfer Antar Kantong - Opaque-Box E2E Tests', () => {
     await Kantong.deleteMany({ userId });
     await Transaksi.deleteMany({ userId });
     await Kategori.deleteMany({ userId });
+    await SavingGoal.deleteMany({ userId });
   });
 
   // Helper to recreate kantongs with different balances if needed in specific tests
@@ -63,6 +67,46 @@ describe('Transfer Antar Kantong - Opaque-Box E2E Tests', () => {
   }
 
   describe('Tier 1: Feature Coverage', () => {
+    it('preserves wallet totals and goal progress when deleting either side of a transfer', async () => {
+      const kategori = await Kategori.create({ userId, nama: 'Transfer' });
+      const pengeluaran = await Tipe.findOne({ nama: 'Pengeluaran' });
+      if (!pengeluaran) throw new Error('Tipe Pengeluaran tidak tersedia');
+      await Transaksi.create({
+        userId, namaTransaksi: 'Transaksi biasa', tanggal: '2026-06-08', waktu: 'Siang',
+        nominal: 0, kategori: kategori._id, kantong: sourceId, tipe: pengeluaran._id,
+      });
+
+      await createSavingGoalService(userId, {
+        nama: 'Dana darurat', media: 'Tabungan Bank', kantong: destId, targetAmount: 200000,
+      });
+      const before = await getKantongPageDataService(userId);
+      expect(before.totalBalance).toBe(150000);
+
+      await transferAntarKantongService(userId, {
+        sourceKantongId: sourceId, destKantongId: destId, nominal: 20000,
+        tanggal: '2026-06-09', waktu: 'Siang',
+      });
+      const afterTransfer = await getKantongPageDataService(userId);
+      expect(afterTransfer.items.find((item) => item._id.toString() === sourceId)?.currentBalance).toBe(80000);
+      expect(afterTransfer.items.find((item) => item._id.toString() === destId)?.currentBalance).toBe(70000);
+      expect(afterTransfer.totalBalance).toBe(150000);
+      expect((await getGoalsPageDataService(userId)).goals[0]).toMatchObject({ currentAmount: 70000, progressPercent: 35 });
+
+      const transferRows = await Transaksi.find({ userId }).sort({ createdAt: -1 }).limit(2);
+      const transferRow = transferRows.find((item) => item.kantong?.toString() === sourceId);
+      expect(transferRow?.kategori.toString()).toBe(kategori._id.toString());
+      expect(transferRow?.tipe.toString()).toBe(pengeluaran._id.toString());
+      await deleteTransaksiService(userId, { id: transferRow!._id.toString() });
+
+      expect(await Transaksi.countDocuments({ userId })).toBe(1);
+      expect((await Transaksi.findOne({ userId }))?.namaTransaksi).toBe('Transaksi biasa');
+      const afterDelete = await getKantongPageDataService(userId);
+      expect(afterDelete.items.find((item) => item._id.toString() === sourceId)?.currentBalance).toBe(100000);
+      expect(afterDelete.items.find((item) => item._id.toString() === destId)?.currentBalance).toBe(50000);
+      expect(afterDelete.totalBalance).toBe(150000);
+      expect((await getGoalsPageDataService(userId)).goals[0]).toMatchObject({ currentAmount: 50000, progressPercent: 25 });
+    });
+
     it('Happy Path: Valid transfer between two distinct wallets with sufficient balance', async () => {
       await expect(
         transferAntarKantongService(userId, {

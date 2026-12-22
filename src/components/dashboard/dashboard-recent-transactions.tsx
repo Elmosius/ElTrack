@@ -13,12 +13,12 @@ export function DashboardRecentTransactions({ transactions }: DashboardRecentTra
       <CardHeader>
         <div>
           <CardTitle className='text-base'>Transaksi Terbaru</CardTitle>
-          <CardDescription className='text-sm'>Lima transaksi terbaru di periode yang sedang kamu lihat.</CardDescription>
+          <CardDescription className='text-sm'>Lima penghasilan atau pengeluaran terbaru. Transfer antar Kantong tidak ditampilkan.</CardDescription>
         </div>
       </CardHeader>
       <CardBody className='space-y-3'>
         {transactions.length === 0 ? (
-          <div className='rounded-xl border border-dashed border-card-separator px-4 py-6 text-sm text-muted'>Belum ada transaksi terbaru di bulan ini.</div>
+          <div className='rounded-xl border border-dashed border-card-separator px-4 py-6 text-sm text-muted'>Belum ada penghasilan atau pengeluaran bulan ini.</div>
         ) : (
           transactions.map((item) => (
             <div key={item.id} className='flex items-start justify-between gap-4 rounded-xl border border-card-separator/80 px-4 py-3'>

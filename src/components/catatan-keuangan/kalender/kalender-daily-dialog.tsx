@@ -16,7 +16,7 @@ export default function KalenderDailyDialog() {
         <DialogBody>
           <DialogDescription className={'text-sm'}>{formatTransactionDate(dialogDate || '')}</DialogDescription>
           <div className='rounded-md border border-secondary-border bg-card-footer px-3 py-2 text-xs text-dimmed'>
-            Total: <span className='font-semibold text-foreground'>{formatRupiah(String(dailyTotal)) || 'Rp 0'}</span>
+            Total di luar transfer: <span className='font-semibold text-foreground'>{formatRupiah(String(dailyTotal)) || 'Rp 0'}</span>
           </div>
 
           {dailyTransactions.length === 0 && <p className='text-sm text-dimmed'>{kalenderTexts.emptyDailyTransactions}</p>}
@@ -27,7 +27,7 @@ export default function KalenderDailyDialog() {
               <div className='mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-dimmed'>
                 <span>{waktuMap.get(row.waktuId) || '-'}</span>
                 <span>{categoryMap.get(row.kategoriId) || kalenderTexts.unknownCategory}</span>
-                <span>{tipeMap.get(row.tipeId) || '-'}</span>
+                <span>{row.transferId ? 'Transfer' : tipeMap.get(row.tipeId) || '-'}</span>
                 <span>
                   {kantongMap.get(row.kantongId) ??
                     metodePembayaranMap.get(row.metodePembayaranId) ??

@@ -1,4 +1,5 @@
 import type { SelectOption, TransaksiRow } from '#/types/transaction-table';
+import { formatRupiah } from '#/lib/transaction-table';
 import { TableCell, TableRow } from '#/components/selia/table';
 import { CategoryPopover } from './category-popover';
 import { MenuSelectField } from './menu-select-field';
@@ -17,6 +18,7 @@ type TabelBodyRowProps = {
   waktuLabel?: string;
   kantongLabel?: string;
   tipeLabel?: string;
+  kategoriLabel?: string;
   updateRow: (rowId: string, patch: Partial<TransaksiRow>) => void;
   handleNominalChange: (rowId: string, value: string) => void;
   handleDeleteRow: (rowId: string) => Promise<void>;
@@ -31,11 +33,13 @@ export function TabelBodyRow({
   waktuLabel,
   kantongLabel,
   tipeLabel,
+  kategoriLabel,
   updateRow,
   handleNominalChange,
   handleDeleteRow,
   saveRow,
 }: TabelBodyRowProps) {
+  const isTransfer = Boolean(row.transferId);
   const handleSelectChange = (
     field: 'waktuId' | 'kantongId' | 'tipeId',
     value: string,
@@ -47,60 +51,56 @@ export function TabelBodyRow({
   return (
     <TableRow>
       <TableCell>
-        <TransactionNameField
-          row={row}
-          updateRow={updateRow}
-          saveRow={saveRow}
-        />
+        {isTransfer ? row.namaTransaksi : <TransactionNameField row={row} updateRow={updateRow} saveRow={saveRow} />}
       </TableCell>
 
       <TableCell>
-        <MenuSelectField
+        {isTransfer ? waktuLabel || '-' : <MenuSelectField
           value={row.waktuId}
           options={waktuOptions}
           displayValue={waktuLabel}
           onChange={(value) => handleSelectChange('waktuId', value)}
-        />
+        />}
       </TableCell>
 
       <TableCell>
-        <NominalField
+        {isTransfer ? formatRupiah(row.nominal) : <NominalField
           row={row}
           handleNominalChange={handleNominalChange}
           saveRow={saveRow}
-        />
+        />}
       </TableCell>
 
       <TableCell>
-        <CategoryPopover row={row} />
+        {isTransfer ? kategoriLabel || '-' : <CategoryPopover row={row} />}
       </TableCell>
 
       <TableCell>
-        <MenuSelectField
+        {isTransfer ? kantongLabel || '-' : <MenuSelectField
           value={row.kantongId}
           options={kantongOptions}
           displayValue={kantongLabel}
           onChange={(value) =>
             handleSelectChange('kantongId', value)
           }
-        />
+        />}
       </TableCell>
 
       <TableCell>
-        <NoteField
+        {isTransfer ? row.catatan || '-' : <NoteField
           row={row}
           updateRow={updateRow}
           saveRow={saveRow}
-        />
+        />}
       </TableCell>
 
       <TableCell>
-        <MenuSelectField
+        {isTransfer ? 'Transfer' : <MenuSelectField
           value={row.tipeId}
           options={tipeOptions}
           displayValue={tipeLabel}
           onChange={(value) => handleSelectChange('tipeId', value)}
-        />
+        />}
       </TableCell>
 
       <TableCell className='text-center'>

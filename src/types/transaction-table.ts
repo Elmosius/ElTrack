@@ -19,6 +19,7 @@ export type TransaksiRow = {
   metodePembayaranId: string;
   catatan: string;
   tipeId: string;
+  transferId?: string;
 };
 
 export type CategoryEditorMode = 'idle' | 'add' | 'edit';

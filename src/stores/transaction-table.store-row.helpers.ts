@@ -35,9 +35,13 @@ export function validateRowBeforeSave(row: TransaksiRow) {
 }
 
 export function createDeleteRowPatch(rows: TransaksiRow[], rowId: string) {
+  const transferId = rows.find((row) => row.id === rowId)?.transferId;
+
   return {
     syncError: '',
-    rows: rows.filter((row) => row.id !== rowId),
+    rows: rows.filter((row) =>
+      transferId ? row.transferId !== transferId : row.id !== rowId,
+    ),
   };
 }
 
