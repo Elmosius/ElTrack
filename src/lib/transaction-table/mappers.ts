@@ -23,6 +23,7 @@ type RawTransaksiDoc = {
   metodePembayaran?: NamedDoc | string | null;
   catatan?: string | null;
   tipe?: NamedDoc | string | null;
+  transferId?: string;
 };
 
 type BuildTransactionTableDataArgs = {
@@ -79,6 +80,7 @@ export function mapTransaksiDocToRow(doc: RawTransaksiDoc): TransaksiRow {
     metodePembayaranId: getNamedDocId(doc.metodePembayaran),
     catatan: doc.catatan ?? '',
     tipeId: getNamedDocId(doc.tipe),
+    transferId: doc.transferId,
   };
 }
 

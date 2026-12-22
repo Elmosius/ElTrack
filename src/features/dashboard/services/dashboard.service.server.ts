@@ -9,7 +9,7 @@ import type { DashboardHomeData } from '#/types/dashboard';
 import { getBalanceSummary } from '#/features/balance/balance.server';
 import { getLanggananPageDataService } from '#/features/langganan/services/langganan.service.server';
 import { mapDashboardTransaksiRecord } from '../mappers';
-import { findDashboardTransaksiByUserIdAndDateRange } from '../repositories/dashboard.repository.server';
+import { findCashflowTransaksiByUserIdAndDateRange } from '../repositories/dashboard.repository.server';
 import {
   buildDashboardOverview,
   buildDistributionItems,
@@ -30,7 +30,7 @@ export async function getDashboardHomeDataService(
   const earliestTrendMonth = shiftMonth(selectedMonth, -5);
 
   const [rawItems, balance, langgananData] = await Promise.all([
-    findDashboardTransaksiByUserIdAndDateRange(
+    findCashflowTransaksiByUserIdAndDateRange(
       userId,
       getMonthStart(earliestTrendMonth),
       selectedMonthEnd,

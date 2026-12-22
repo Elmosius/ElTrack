@@ -12,7 +12,6 @@ export const createTransaksiSchema = z
     metodePembayaran: objectIdSchema.optional(),
     catatan: z.string().trim().optional(),
     tipe: objectIdSchema,
-    transferId: z.string().optional(),
     langgananId: objectIdSchema.optional(),
   })
   .superRefine((value, context) => {
@@ -27,7 +26,9 @@ export const createTransaksiSchema = z
     });
   });
 
-export type CreateTransaksiInput = z.infer<typeof createTransaksiSchema>;
+export type CreateTransaksiInput = z.infer<typeof createTransaksiSchema> & {
+  transferId?: string;
+};
 
 export const updateTransaksiSchema = createTransaksiSchema.extend({
   id: objectIdSchema,

@@ -1,7 +1,7 @@
 import { Transaksi } from '#/db/models/transaksi.server';
 import { connectDB } from '#/db/mongoose.server';
 
-export async function findDashboardTransaksiByUserIdAndDateRange(
+export async function findCashflowTransaksiByUserIdAndDateRange(
   userId: string,
   startDate: string,
   endDate: string,
@@ -10,6 +10,7 @@ export async function findDashboardTransaksiByUserIdAndDateRange(
 
   return Transaksi.find({
     userId,
+    transferId: { $in: [null, ''] },
     tanggal: {
       $gte: startDate,
       $lte: endDate,

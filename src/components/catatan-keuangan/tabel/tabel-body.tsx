@@ -12,6 +12,7 @@ export default function TabelBody() {
     kantongMap,
     metodePembayaranMap,
     tipeMap,
+    categoryMap,
     updateRow,
     handleNominalChange,
     handleDeleteRow,
@@ -33,6 +34,7 @@ export default function TabelBody() {
             metodePembayaranMap.get(row.metodePembayaranId)
           }
           tipeLabel={tipeMap.get(row.tipeId)}
+          kategoriLabel={categoryMap.get(row.kategoriId)}
           updateRow={updateRow}
           handleNominalChange={handleNominalChange}
           handleDeleteRow={handleDeleteRow}

@@ -7,7 +7,7 @@ import {
   shiftMonth,
 } from '#/lib/dashboard';
 import { getDashboardHomeDataService } from '#/features/dashboard/services/dashboard.service.server';
-import { findDashboardTransaksiByUserIdAndDateRange } from '#/features/dashboard/repositories/dashboard.repository.server';
+import { findCashflowTransaksiByUserIdAndDateRange } from '#/features/dashboard/repositories/dashboard.repository.server';
 import { mapDashboardTransaksiRecord } from '#/features/dashboard/mappers';
 import { isExpenseTransaction } from '#/features/dashboard/services/dashboard-overview-metrics.server';
 import { getGoalsPageDataService } from '#/features/goals/services/goals.service.server';
@@ -152,7 +152,7 @@ export async function getChatbotFinancialContextService(
     getDashboardHomeDataService(userId, { month: endMonth }),
     getGoalsPageDataService(userId),
     getLanggananPageDataService(userId),
-    findDashboardTransaksiByUserIdAndDateRange(userId, startDate, endDate),
+    findCashflowTransaksiByUserIdAndDateRange(userId, startDate, endDate),
   ]);
   const records = rawTransactions.map((item) => mapDashboardTransaksiRecord(item));
 

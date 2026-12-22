@@ -37,5 +37,8 @@ export function getDailyTransactions(rows: TransaksiRow[], date: string | null):
 }
 
 export function getDailyTotal(rows: TransaksiRow[]): number {
-  return rows.reduce((total, row) => total + Number(row.nominal || 0), 0);
+  return rows.reduce(
+    (total, row) => total + (row.transferId ? 0 : Number(row.nominal || 0)),
+    0,
+  );
 }
