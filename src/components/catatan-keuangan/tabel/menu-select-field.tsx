@@ -23,7 +23,9 @@ export function MenuSelectField({ value, options, displayValue, placeholder = 'P
         }
       />
       <MenuPopup size='compact' align='start'>
-        <MenuRadioGroup value={value} onValueChange={(next) => onChange(next)}>
+        <MenuRadioGroup value={value} onValueChange={(next) => {
+          if (typeof next === 'string') onChange(next);
+        }}>
           {options.length === 0 && (
             <div className='px-3 py-2 text-sm text-dimmed'>
               Belum ada opsi tersedia.

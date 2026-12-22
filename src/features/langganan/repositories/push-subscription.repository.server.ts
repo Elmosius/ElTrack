@@ -1,9 +1,15 @@
 import { PushSubscriptionModel } from '#/db/models/push-subscription.server';
 import { connectDB } from '#/db/mongoose.server';
 import type {
-  DeletePushSubscriptionInput,
+  PushSubscriptionEndpointInput,
   PushSubscriptionInput,
 } from '../langganan.schema';
+
+export async function isActivePushSubscription(userId: string, endpoint: string) {
+  await connectDB();
+
+  return Boolean(await PushSubscriptionModel.exists({ userId, endpoint, isActive: true }));
+}
 
 export async function upsertPushSubscription(
   userId: string,
@@ -35,7 +41,7 @@ export async function upsertPushSubscription(
 
 export async function deactivatePushSubscription(
   userId: string,
-  data: DeletePushSubscriptionInput,
+  data: PushSubscriptionEndpointInput,
 ) {
   await connectDB();
 

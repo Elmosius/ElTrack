@@ -4,7 +4,7 @@ import { dashboardMonthInputSchema } from './dashboard.schema';
 import { getDashboardHomeData } from './dashboard.server';
 
 export const getDashboardHome = createServerFn({ method: 'POST' })
-  .inputValidator(dashboardMonthInputSchema)
+  .validator(dashboardMonthInputSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return getDashboardHomeData(userId, data);

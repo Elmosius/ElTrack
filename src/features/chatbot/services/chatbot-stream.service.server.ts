@@ -1,6 +1,7 @@
 import type { ModelMessage, UIMessage } from '@tanstack/ai';
 import {
   chat,
+  convertMessagesToModelMessages,
   maxIterations,
   toolDefinition,
 } from '@tanstack/ai';
@@ -28,7 +29,7 @@ import {
 import {
   getLatestUserMessageText,
   hasImageContent,
-  withSystemPrompt,
+  sanitizeMessagesForModel,
 } from './chatbot-stream-utils.server';
 
 const previewTransaksiTool = toolDefinition({
@@ -43,12 +44,16 @@ export async function createChatbotStreamService({
   userId,
   chatSessionId,
   requestId,
+  runId,
   messages,
+  abortController,
 }: {
   userId: string;
   chatSessionId: string;
   requestId: string;
+  runId: string;
   messages: Array<UIMessage | ModelMessage>;
+  abortController: AbortController;
 }) {
   const session = await getChatSessionOrThrow(userId, chatSessionId);
   let requestStartedAt = session.updatedAt?.getTime?.() ?? Date.now();
@@ -89,18 +94,22 @@ export async function createChatbotStreamService({
 
   const chatOptions = {
     adapter: geminiText(model),
-    messages: withSystemPrompt(
-      messages,
+    threadId: chatSessionId,
+    runId,
+    abortController,
+    systemPrompts: [
       buildChatbotSystemPrompt({
         mode: promptMode,
         masterData,
         activePreview: previewContext,
         financialContext,
       }),
-      {
+    ],
+    messages: convertMessagesToModelMessages(
+      sanitizeMessagesForModel(messages, {
         stripPreviewAssistantText: promptMode === 'chat',
-      },
-    ) as never,
+      }),
+    ),
   };
 
   if (previewIntent === 'chat') {

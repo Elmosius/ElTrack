@@ -9,25 +9,25 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as AuthRouteRouteImport } from './routes/_auth/route'
 import { Route as AppRouteRouteImport } from './routes/_app/route'
+import { Route as AuthRouteRouteImport } from './routes/_auth/route'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as ApiChatRouteImport } from './routes/api/chat'
-import { Route as AppProfileRouteImport } from './routes/_app/profile'
-import { Route as AppLanggananRouteImport } from './routes/_app/langganan'
-import { Route as AppKantongRouteImport } from './routes/_app/kantong'
-import { Route as AppGoalsRouteImport } from './routes/_app/goals'
 import { Route as AppCatatanKeuanganRouteImport } from './routes/_app/catatan-keuangan'
-import { Route as ApiCronLanggananPushRemindersRouteImport } from './routes/api/cron/langganan-push-reminders'
-import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as AppGoalsRouteImport } from './routes/_app/goals'
+import { Route as AppKantongRouteImport } from './routes/_app/kantong'
+import { Route as AppLanggananRouteImport } from './routes/_app/langganan'
+import { Route as AppProfileRouteImport } from './routes/_app/profile'
+import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as AuthAuthLoginRouteImport } from './routes/_auth/auth.login'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiCronLanggananPushRemindersRouteImport } from './routes/api/cron/langganan-push-reminders'
 
-const AuthRouteRoute = AuthRouteRouteImport.update({
-  id: '/_auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AppRouteRoute = AppRouteRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRouteRoute = AuthRouteRouteImport.update({
+  id: '/_auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -35,24 +35,9 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRouteRoute,
 } as any)
-const ApiChatRoute = ApiChatRouteImport.update({
-  id: '/api/chat',
-  path: '/api/chat',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppProfileRoute = AppProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppLanggananRoute = AppLanggananRouteImport.update({
-  id: '/langganan',
-  path: '/langganan',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppKantongRoute = AppKantongRouteImport.update({
-  id: '/kantong',
-  path: '/kantong',
+const AppCatatanKeuanganRoute = AppCatatanKeuanganRouteImport.update({
+  id: '/catatan-keuangan',
+  path: '/catatan-keuangan',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppGoalsRoute = AppGoalsRouteImport.update({
@@ -60,20 +45,24 @@ const AppGoalsRoute = AppGoalsRouteImport.update({
   path: '/goals',
   getParentRoute: () => AppRouteRoute,
 } as any)
-const AppCatatanKeuanganRoute = AppCatatanKeuanganRouteImport.update({
-  id: '/catatan-keuangan',
-  path: '/catatan-keuangan',
+const AppKantongRoute = AppKantongRouteImport.update({
+  id: '/kantong',
+  path: '/kantong',
   getParentRoute: () => AppRouteRoute,
 } as any)
-const ApiCronLanggananPushRemindersRoute =
-  ApiCronLanggananPushRemindersRouteImport.update({
-    id: '/api/cron/langganan-push-reminders',
-    path: '/api/cron/langganan-push-reminders',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
-  id: '/api/auth/$',
-  path: '/api/auth/$',
+const AppLanggananRoute = AppLanggananRouteImport.update({
+  id: '/langganan',
+  path: '/langganan',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppProfileRoute = AppProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthAuthLoginRoute = AuthAuthLoginRouteImport.update({
@@ -81,6 +70,17 @@ const AuthAuthLoginRoute = AuthAuthLoginRouteImport.update({
   path: '/auth/login',
   getParentRoute: () => AuthRouteRoute,
 } as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCronLanggananPushRemindersRoute =
+  ApiCronLanggananPushRemindersRouteImport.update({
+    id: '/api/cron/langganan-push-reminders',
+    path: '/api/cron/langganan-push-reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -172,18 +172,18 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/_auth': {
-      id: '/_auth'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AuthRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_app': {
       id: '/_app'
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_auth': {
+      id: '/_auth'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -193,32 +193,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    '/api/chat': {
-      id: '/api/chat'
-      path: '/api/chat'
-      fullPath: '/api/chat'
-      preLoaderRoute: typeof ApiChatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_app/profile': {
-      id: '/_app/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof AppProfileRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/langganan': {
-      id: '/_app/langganan'
-      path: '/langganan'
-      fullPath: '/langganan'
-      preLoaderRoute: typeof AppLanggananRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/kantong': {
-      id: '/_app/kantong'
-      path: '/kantong'
-      fullPath: '/kantong'
-      preLoaderRoute: typeof AppKantongRouteImport
+    '/_app/catatan-keuangan': {
+      id: '/_app/catatan-keuangan'
+      path: '/catatan-keuangan'
+      fullPath: '/catatan-keuangan'
+      preLoaderRoute: typeof AppCatatanKeuanganRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/goals': {
@@ -228,25 +207,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppGoalsRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    '/_app/catatan-keuangan': {
-      id: '/_app/catatan-keuangan'
-      path: '/catatan-keuangan'
-      fullPath: '/catatan-keuangan'
-      preLoaderRoute: typeof AppCatatanKeuanganRouteImport
+    '/_app/kantong': {
+      id: '/_app/kantong'
+      path: '/kantong'
+      fullPath: '/kantong'
+      preLoaderRoute: typeof AppKantongRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    '/api/cron/langganan-push-reminders': {
-      id: '/api/cron/langganan-push-reminders'
-      path: '/api/cron/langganan-push-reminders'
-      fullPath: '/api/cron/langganan-push-reminders'
-      preLoaderRoute: typeof ApiCronLanggananPushRemindersRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_app/langganan': {
+      id: '/_app/langganan'
+      path: '/langganan'
+      fullPath: '/langganan'
+      preLoaderRoute: typeof AppLanggananRouteImport
+      parentRoute: typeof AppRouteRoute
     }
-    '/api/auth/$': {
-      id: '/api/auth/$'
-      path: '/api/auth/$'
-      fullPath: '/api/auth/$'
-      preLoaderRoute: typeof ApiAuthSplatRouteImport
+    '/_app/profile': {
+      id: '/_app/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AppProfileRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_auth/auth/login': {
@@ -255,6 +241,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth/login'
       preLoaderRoute: typeof AuthAuthLoginRouteImport
       parentRoute: typeof AuthRouteRoute
+    }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cron/langganan-push-reminders': {
+      id: '/api/cron/langganan-push-reminders'
+      path: '/api/cron/langganan-push-reminders'
+      fullPath: '/api/cron/langganan-push-reminders'
+      preLoaderRoute: typeof ApiCronLanggananPushRemindersRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }

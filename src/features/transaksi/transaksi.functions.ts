@@ -22,28 +22,28 @@ export const getListTransaksi = createServerFn({ method: 'GET' }).handler(
 );
 
 export const postTransaksi = createServerFn({ method: 'POST' })
-  .inputValidator(createTransaksiSchema)
+  .validator(createTransaksiSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return createTransaksi(userId, data);
   });
 
 export const patchTransaksi = createServerFn({ method: 'POST' })
-  .inputValidator(updateTransaksiSchema)
+  .validator(updateTransaksiSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return updateTransaksi(userId, data);
   });
 
 export const deleteTransaksiById = createServerFn({ method: 'POST' })
-  .inputValidator(deleteTransaksiSchema)
+  .validator(deleteTransaksiSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return deleteTransaksi(userId, data);
   });
 
 export const postTransferKantong = createServerFn({ method: 'POST' })
-  .inputValidator(createTransferKantongSchema)
+  .validator(createTransferKantongSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return createTransferKantong(userId, data);

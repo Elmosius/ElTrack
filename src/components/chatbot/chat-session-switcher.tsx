@@ -81,7 +81,9 @@ export function ChatSessionSwitcher({
           {sessions.length > 0 ? (
             <MenuRadioGroup
               value={activeSessionId ?? ''}
-              onValueChange={onSelectSession}
+              onValueChange={(value) => {
+                if (typeof value === 'string') onSelectSession(value);
+              }}
             >
               {sessions.map((session) => (
                 <MenuRadioItem

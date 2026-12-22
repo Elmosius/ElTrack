@@ -1,7 +1,7 @@
 import { toServerSentEventsResponse } from '@tanstack/ai';
-import type { ModelMessage, UIMessage } from '@tanstack/ai';
 import { createFileRoute } from '@tanstack/react-router';
 import { auth } from '#/lib/auth/server';
+import { parseChatbotRequest } from '#/features/chatbot/services/chatbot-request.server';
 import {
   createChatbotStream,
   persistChatUserMessage,
@@ -20,36 +20,37 @@ export const Route = createFileRoute('/api/chat')({
         }
 
         try {
-          const body = (await request.json()) as {
-            messages?: Array<UIMessage | ModelMessage>;
-            chatSessionId?: string;
-            requestId?: string;
-          };
-
-          if (!body.chatSessionId) {
-            return new Response('Chat session wajib ada.', { status: 400 });
-          }
+          const { chatSessionId, requestId, runId, messages } = await parseChatbotRequest(request);
 
           const abortController = new AbortController();
-          request.signal.addEventListener('abort', () => abortController.abort(), { once: true });
+          if (request.signal.aborted) {
+            abortController.abort();
+          } else {
+            request.signal.addEventListener('abort', () => abortController.abort(), { once: true });
+          }
 
           await persistChatUserMessage(
             session.user.id,
-            body.chatSessionId,
-            body.messages ?? [],
+            chatSessionId,
+            messages,
           );
 
           const stream = await createChatbotStream({
             userId: session.user.id,
-            chatSessionId: body.chatSessionId,
-            requestId: body.requestId || body.chatSessionId,
-            messages: body.messages ?? [],
+            chatSessionId,
+            requestId,
+            runId,
+            messages,
+            abortController,
           });
 
           return toServerSentEventsResponse(stream, {
             abortController,
           });
         } catch (error) {
+          if (error instanceof Response) {
+            return error;
+          }
           console.error('Chatbot route error:', error);
           return new Response('Gagal memproses permintaan chatbot.', { status: 500 });
         }

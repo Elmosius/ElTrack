@@ -8,9 +8,17 @@ const mocks = vi.hoisted(() => ({
   deactivatePushSubscriptionById: vi.fn(),
   findActiveLanggananPushSources: vi.fn(),
   findActivePushSubscriptionsByUserIds: vi.fn(),
+  isActivePushSubscription: vi.fn(),
   markLanggananPushDeliveryFailed: vi.fn(),
   markLanggananPushDeliverySent: vi.fn(),
+  sendWebPushNotification: vi.fn(),
+  setWebPushVapidDetails: vi.fn(),
   upsertPushSubscription: vi.fn(),
+}));
+
+vi.mock('web-push', () => ({
+  sendNotification: mocks.sendWebPushNotification,
+  setVapidDetails: mocks.setWebPushVapidDetails,
 }));
 
 vi.mock('../repositories/langganan-push.repository.server', () => ({
@@ -25,6 +33,7 @@ vi.mock('../repositories/push-subscription.repository.server', () => ({
   deactivatePushSubscription: mocks.deactivatePushSubscription,
   deactivatePushSubscriptionById: mocks.deactivatePushSubscriptionById,
   findActivePushSubscriptionsByUserIds: mocks.findActivePushSubscriptionsByUserIds,
+  isActivePushSubscription: mocks.isActivePushSubscription,
   upsertPushSubscription: mocks.upsertPushSubscription,
 }));
 
@@ -32,6 +41,7 @@ import {
   buildLanggananPushCandidates,
   deleteLanggananPushSubscriptionService,
   getLanggananPushStateService,
+  isLanggananPushSubscriptionActive,
   runLanggananPushReminderJob,
   saveLanggananPushSubscriptionService,
 } from './langganan-push.service.server';
@@ -46,7 +56,7 @@ const config = {
 const subscription = {
   _id: 'subscription-1',
   userId: 'user-1',
-  endpoint: 'https://push.example.test/1',
+  endpoint: 'https://fcm.googleapis.com/fcm/send/dummy-token',
   keys: {
     p256dh: 'p256dh-key',
     auth: 'auth-key',
@@ -134,6 +144,74 @@ describe('langganan push service', () => {
     });
   });
 
+  it('checks only eligible endpoints for the active account', async () => {
+    mocks.isActivePushSubscription.mockResolvedValue(true);
+
+    await expect(isLanggananPushSubscriptionActive('user-1', subscription.endpoint)).resolves.toBe(true);
+    await expect(isLanggananPushSubscriptionActive('user-1', 'http://localhost')).resolves.toBe(false);
+    expect(mocks.isActivePushSubscription).toHaveBeenCalledExactlyOnceWith('user-1', subscription.endpoint);
+    expect(mocks.upsertPushSubscription).not.toHaveBeenCalled();
+  });
+
+  it('rejects a private endpoint before updating subscription ownership', async () => {
+    await expect(
+      saveLanggananPushSubscriptionService('user-1', {
+        endpoint: 'https://127.0.0.1/private-token',
+        keys: subscription.keys,
+      }),
+    ).rejects.toThrow('Push endpoint is not allowed.');
+
+    expect(mocks.upsertPushSubscription).not.toHaveBeenCalled();
+  });
+
+  it('deactivates an unsafe legacy endpoint once and still sends to a valid subscription', async () => {
+    const sender = vi.fn().mockResolvedValue({});
+    const invalidSubscription = {
+      ...subscription,
+      _id: 'legacy-private-subscription',
+      endpoint: 'https://127.0.0.1/private-token',
+    };
+    mocks.findActiveLanggananPushSources.mockResolvedValue([
+      createSource({ _id: '507f1f77bcf86cd799439013' }),
+      createSource({ _id: '507f1f77bcf86cd799439014', nextDueDate: '2026-06-26' }),
+    ]);
+    mocks.findActivePushSubscriptionsByUserIds.mockResolvedValue([
+      invalidSubscription,
+      subscription,
+    ]);
+    mocks.claimLanggananPushDelivery.mockResolvedValue({ _id: 'delivery-1' });
+
+    const result = await runLanggananPushReminderJob({ now, sender, config });
+
+    expect(result).toMatchObject({ candidates: 2, sent: 2, skipped: 1, deactivated: 1 });
+    expect(mocks.deactivatePushSubscriptionById).toHaveBeenCalledTimes(1);
+    expect(mocks.deactivatePushSubscriptionById).toHaveBeenCalledWith(
+      'legacy-private-subscription',
+    );
+    expect(sender).toHaveBeenCalledTimes(2);
+  });
+
+  it('uses the guarded Web Push transport with bounded timeout and no proxy', async () => {
+    mocks.findActiveLanggananPushSources.mockResolvedValue([createSource()]);
+    mocks.findActivePushSubscriptionsByUserIds.mockResolvedValue([subscription]);
+    mocks.claimLanggananPushDelivery.mockResolvedValue({ _id: 'delivery-1' });
+    mocks.sendWebPushNotification.mockResolvedValue({ statusCode: 201 });
+
+    await runLanggananPushReminderJob({ now, config });
+
+    expect(mocks.setWebPushVapidDetails).toHaveBeenCalledWith(
+      config.subject,
+      config.publicKey,
+      config.privateKey,
+    );
+    const options = mocks.sendWebPushNotification.mock.calls[0]?.[2];
+    expect(options).toMatchObject({ timeout: 10_000, TTL: 86_400, urgency: 'normal' });
+    expect(options?.proxy).toBeUndefined();
+    expect(options?.agent).toBeInstanceOf((await import('node:https')).Agent);
+    expect(options?.agent?.options.rejectUnauthorized).toBeUndefined();
+    expect(options?.agent?.options.lookup).toBeTypeOf('function');
+  });
+
   it('sends claimed push reminders and marks deliveries as sent', async () => {
     const sender = vi.fn().mockResolvedValue({});
     mocks.findActiveLanggananPushSources.mockResolvedValue([createSource()]);
@@ -192,6 +270,36 @@ describe('langganan push service', () => {
     expect(sender).not.toHaveBeenCalled();
   });
 
+  it('hides transport details and continues after a retryable delivery failure', async () => {
+    const sender = vi
+      .fn()
+      .mockRejectedValueOnce(new Error(`DNS failed for ${subscription.endpoint}/secret-token`))
+      .mockResolvedValueOnce({});
+    mocks.findActiveLanggananPushSources.mockResolvedValue([
+      createSource({ _id: '507f1f77bcf86cd799439013' }),
+      createSource({ _id: '507f1f77bcf86cd799439014', nextDueDate: '2026-06-26' }),
+    ]);
+    mocks.findActivePushSubscriptionsByUserIds.mockResolvedValue([subscription]);
+    mocks.claimLanggananPushDelivery
+      .mockResolvedValueOnce({ _id: 'delivery-1' })
+      .mockResolvedValueOnce({ _id: 'delivery-2' });
+
+    const result = await runLanggananPushReminderJob({ now, sender, config });
+
+    expect(result).toMatchObject({
+      candidates: 2,
+      sent: 1,
+      failed: 1,
+      deactivated: 0,
+      failures: [{ message: 'Push delivery failed.' }],
+    });
+    expect(sender).toHaveBeenCalledTimes(2);
+    expect(mocks.markLanggananPushDeliveryFailed).toHaveBeenCalledWith(
+      'delivery-1',
+      'Push delivery failed.',
+    );
+  });
+
   it('marks failed deliveries and deactivates expired subscriptions', async () => {
     const error = Object.assign(new Error('Gone'), { statusCode: 410 });
     const sender = vi.fn().mockRejectedValue(error);
@@ -215,14 +323,14 @@ describe('langganan push service', () => {
         {
           langgananId: '507f1f77bcf86cd799439013',
           subscriptionId: 'subscription-1',
-          message: 'Gone',
+          message: 'Push subscription expired.',
         },
       ],
     });
     expect(mocks.deactivatePushSubscriptionById).toHaveBeenCalledWith('subscription-1');
     expect(mocks.markLanggananPushDeliveryFailed).toHaveBeenCalledWith(
       'delivery-1',
-      'Gone',
+      'Push subscription expired.',
     );
   });
 });

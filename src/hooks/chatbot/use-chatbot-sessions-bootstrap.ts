@@ -13,8 +13,9 @@ type UseChatbotSessionsBootstrapArgs = {
   hydrateSessionDetail: ChatbotSessionHydrator;
   setSessions: React.Dispatch<React.SetStateAction<ChatSessionSummary[]>>;
   setActiveSessionId: React.Dispatch<React.SetStateAction<string | null>>;
+  setActiveMessages: React.Dispatch<React.SetStateAction<typeof initialMessages>>;
   setIsBootstrapping: React.Dispatch<React.SetStateAction<boolean>>;
-  setMessages: (messages: typeof initialMessages) => void;
+  setMessages: (messages: ReadonlyArray<(typeof initialMessages)[number]>) => void;
   setPendingPreview: (preview: null) => void;
 };
 
@@ -23,6 +24,7 @@ export function useChatbotSessionsBootstrap({
   hydrateSessionDetail,
   setSessions,
   setActiveSessionId,
+  setActiveMessages,
   setIsBootstrapping,
   setMessages,
   setPendingPreview,
@@ -31,11 +33,14 @@ export function useChatbotSessionsBootstrap({
     let isCancelled = false;
 
     async function bootstrapSessions() {
+      setSessions([]);
+      setActiveSessionId(null);
+      setActiveMessages(initialMessages);
+      setMessages(initialMessages);
+      setPendingPreview(null);
+
       if (!userId) {
-        setSessions([]);
-        setActiveSessionId(null);
-        setMessages(initialMessages);
-        setPendingPreview(null);
+        setIsBootstrapping(false);
         return;
       }
 
@@ -82,6 +87,7 @@ export function useChatbotSessionsBootstrap({
     };
   }, [
     hydrateSessionDetail,
+    setActiveMessages,
     setActiveSessionId,
     setIsBootstrapping,
     setMessages,

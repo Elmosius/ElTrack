@@ -4,7 +4,7 @@ import * as webPush from 'web-push';
 import type { PushSubscription as WebPushSubscriptionPayload } from 'web-push';
 import { serializeLanggananDoc } from '../mappers';
 import type {
-  DeletePushSubscriptionInput,
+  PushSubscriptionEndpointInput,
   PushSubscriptionInput,
 } from '../langganan.schema';
 import {
@@ -12,6 +12,7 @@ import {
   deactivatePushSubscription,
   deactivatePushSubscriptionById,
   findActivePushSubscriptionsByUserIds,
+  isActivePushSubscription,
   upsertPushSubscription,
 } from '../repositories/push-subscription.repository.server';
 import {
@@ -29,6 +30,11 @@ import type {
   LanggananPushState,
   LanggananReminderMilestone,
 } from '#/types/langganan';
+import {
+  assertAllowedPushEndpoint,
+  createSafePushAgent,
+  isAllowedPushEndpoint,
+} from './push-endpoint.server';
 
 type ActivePushSubscription = {
   _id: unknown;
@@ -106,6 +112,8 @@ function createWebPushSender(config: VapidConfig): LanggananPushSender {
 
   return (subscription, payload) =>
     webPush.sendNotification(subscription, payload, {
+      agent: createSafePushAgent(),
+      timeout: 10_000,
       TTL: 60 * 60 * 24,
       urgency: 'normal',
     });
@@ -185,14 +193,6 @@ function isExpiredPushSubscriptionError(error: unknown) {
   return statusCode === 404 || statusCode === 410;
 }
 
-function getErrorMessage(error: unknown) {
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return 'Unknown error';
-}
-
 export async function getLanggananPushStateService(
   userId: string,
 ): Promise<LanggananPushState> {
@@ -212,6 +212,7 @@ export async function saveLanggananPushSubscriptionService(
   userId: string,
   data: PushSubscriptionInput,
 ) {
+  assertAllowedPushEndpoint(data.endpoint);
   const subscription = await upsertPushSubscription(userId, data);
 
   return {
@@ -220,9 +221,13 @@ export async function saveLanggananPushSubscriptionService(
   };
 }
 
+export async function isLanggananPushSubscriptionActive(userId: string, endpoint: string) {
+  return isAllowedPushEndpoint(endpoint) && await isActivePushSubscription(userId, endpoint);
+}
+
 export async function deleteLanggananPushSubscriptionService(
   userId: string,
-  data: DeletePushSubscriptionInput,
+  data: PushSubscriptionEndpointInput,
 ) {
   await deactivatePushSubscription(userId, data);
 
@@ -297,19 +302,41 @@ export async function runLanggananPushReminderJob({
   const subscriptions = await findActivePushSubscriptionsByUserIds(
     sources.map((source) => source.userId),
   );
-  const candidates = buildLanggananPushCandidates({
-    sources,
-    subscriptions,
-    now,
-  });
   const result: LanggananPushRunResult = {
-    candidates: candidates.length,
+    candidates: 0,
     sent: 0,
     skipped: 0,
     failed: 0,
     deactivated: 0,
     failures: [],
   };
+  const safeSubscriptions: ActivePushSubscription[] = [];
+  const unsafeSubscriptionIds = new Set<string>();
+
+  for (const subscription of subscriptions) {
+    if (isAllowedPushEndpoint(subscription.endpoint)) {
+      safeSubscriptions.push(subscription);
+      continue;
+    }
+
+    const subscriptionId = stringifyId(subscription._id);
+    if (!unsafeSubscriptionIds.has(subscriptionId)) {
+      unsafeSubscriptionIds.add(subscriptionId);
+      result.skipped += 1;
+    }
+  }
+
+  for (const subscriptionId of unsafeSubscriptionIds) {
+    await deactivatePushSubscriptionById(subscriptionId);
+    result.deactivated += 1;
+  }
+
+  const candidates = buildLanggananPushCandidates({
+    sources,
+    subscriptions: safeSubscriptions,
+    now,
+  });
+  result.candidates = candidates.length;
 
   for (const candidate of candidates) {
     const subscriptionId = stringifyId(candidate.subscription._id);
@@ -334,9 +361,10 @@ export async function runLanggananPushReminderJob({
       await markLanggananPushDeliverySent(stringifyId(delivery._id));
       result.sent += 1;
     } catch (error) {
-      const message = getErrorMessage(error);
+      const expired = isExpiredPushSubscriptionError(error);
+      const message = expired ? 'Push subscription expired.' : 'Push delivery failed.';
 
-      if (isExpiredPushSubscriptionError(error)) {
+      if (expired) {
         await deactivatePushSubscriptionById(subscriptionId);
         result.deactivated += 1;
       }

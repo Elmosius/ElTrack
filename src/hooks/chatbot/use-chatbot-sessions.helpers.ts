@@ -18,7 +18,7 @@ export type ChatbotSessionHydrator = (
 
 export type UseChatbotSessionsOptions = {
   userId?: string;
-  setMessages: (messages: UIMessage[]) => void;
+  setMessages: (messages: ReadonlyArray<UIMessage>) => void;
   setPendingPreview: (preview: TransaksiPreviewGroup | null) => void;
 };
 

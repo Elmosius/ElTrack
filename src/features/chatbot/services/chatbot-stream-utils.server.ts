@@ -1,8 +1,4 @@
-import {
-  convertMessagesToModelMessages,
-  type ModelMessage,
-  type UIMessage,
-} from '@tanstack/ai';
+import type { ModelMessage, UIMessage } from '@tanstack/ai';
 import { isPreviewDismissedMarker } from '#/lib/chatbot/dismiss-marker';
 
 type UiMessagePart = UIMessage['parts'][number];
@@ -150,22 +146,8 @@ function getMessagesAfterLastPreviewDismissal(
   return messages.slice(lastDismissalIndex + 1);
 }
 
-export function withSystemPrompt(
-  messages: Array<UIMessage | ModelMessage>,
-  systemPrompt: string,
-  options: SanitizeMessagesForModelOptions = {},
-) {
-  return [
-    {
-      role: 'system' as const,
-      content: systemPrompt,
-    },
-    ...convertMessagesToModelMessages(sanitizeMessagesForModel(messages, options)),
-  ] as ModelMessage[];
-}
-
 export function hasImageContent(messages: Array<UIMessage | ModelMessage>) {
-  return messages.some((message) => {
+  return getMessagesAfterLastPreviewDismissal(messages).some((message) => {
     const content =
       'parts' in message && Array.isArray(message.parts)
         ? message.parts
@@ -195,6 +177,10 @@ export function extractMessageText(message: UIMessage | ModelMessage) {
       .map((part) => part.content)
       .join('')
       .trim();
+  }
+
+  if ('content' in message && typeof message.content === 'string') {
+    return message.content.trim();
   }
 
   if ('content' in message && Array.isArray(message.content)) {

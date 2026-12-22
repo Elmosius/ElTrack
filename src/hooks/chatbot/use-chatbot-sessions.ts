@@ -2,6 +2,7 @@ import type {
   ChatSessionDetail,
   ChatSessionSummary,
 } from '#/types/chatbot';
+import { initialMessages } from '@/const/chatbot';
 import { useCallback, useState } from 'react';
 import { useChatbotSessionsActions } from './use-chatbot-sessions-actions';
 import { useChatbotSessionsBootstrap } from './use-chatbot-sessions-bootstrap';
@@ -18,16 +19,19 @@ export function useChatbotSessions({
 }: UseChatbotSessionsOptions) {
   const [sessions, setSessions] = useState<ChatSessionSummary[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+  const [activeMessages, setActiveMessages] = useState(initialMessages);
   const [isBootstrapping, setIsBootstrapping] = useState(false);
   const [isSwitchingSession, setIsSwitchingSession] = useState(false);
 
   const hydrateSessionDetail = useCallback(
     (detail: ChatSessionDetail, prioritizeSession = true) => {
+      const messages = getDisplayMessages(detail.messages);
       setActiveSessionId(detail.session.id);
+      setActiveMessages(messages);
       setSessions((currentSessions) =>
         mergeSessionSummary(currentSessions, detail.session, prioritizeSession),
       );
-      setMessages(getDisplayMessages(detail.messages));
+      setMessages(messages);
       setPendingPreview(detail.pendingPreview);
       return detail;
     },
@@ -51,6 +55,7 @@ export function useChatbotSessions({
     hydrateSessionDetail,
     setSessions,
     setActiveSessionId,
+    setActiveMessages,
     setIsBootstrapping,
     setMessages,
     setPendingPreview,
@@ -60,6 +65,7 @@ export function useChatbotSessions({
     state: {
       sessions,
       activeSessionId,
+      activeMessages,
       isBootstrapping,
       isSwitchingSession,
     },

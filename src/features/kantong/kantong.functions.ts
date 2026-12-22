@@ -29,28 +29,28 @@ export const getListKantong = createServerFn({ method: 'GET' }).handler(
 );
 
 export const postKantong = createServerFn({ method: 'POST' })
-  .inputValidator(createKantongSchema)
+  .validator(createKantongSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return createKantong(userId, data);
   });
 
 export const saveDefaultKantongSetup = createServerFn({ method: 'POST' })
-  .inputValidator(setupDefaultKantongSchema)
+  .validator(setupDefaultKantongSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return setupDefaultKantongs(userId, data);
   });
 
 export const archiveKantongById = createServerFn({ method: 'POST' })
-  .inputValidator(archiveKantongSchema)
+  .validator(archiveKantongSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return archiveKantong(userId, data);
   });
 
 export const unarchiveKantongById = createServerFn({ method: 'POST' })
-  .inputValidator(archiveKantongSchema)
+  .validator(archiveKantongSchema)
   .handler(async ({ data }) => {
     const userId = await requireSessionUserId();
     return unarchiveKantong(userId, data);
