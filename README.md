@@ -13,7 +13,7 @@ Tujuan utama ElTrack adalah membuat pencatatan keuangan harian terasa lebih sede
 
 ## Release
 
-Version: **1.0.0-beta.17**
+Version: **1.0.0-beta.18**
 
 Status: **Beta**
 
@@ -23,6 +23,7 @@ Fokus versi sekarang:
 - pencatatan transaksi
 - dashboard dan insight chatbot yang memisahkan transfer antar Kantong dari penghasilan dan pengeluaran
 - histori transfer berlabel Transfer di tabel dan kalender Catatan Keuangan
+- tampilan baris transfer yang sejajar dengan transaksi biasa dan dibedakan dengan latar yang halus
 - Goals untuk target menabung dan investasi berbasis Kantong
 - Langganan untuk subscription dan tagihan rutin dengan reminder in-app dan Web Push
 - aktivasi Web Push per akun, dengan satu service worker untuk build production
