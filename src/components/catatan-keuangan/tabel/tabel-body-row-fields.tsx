@@ -68,10 +68,11 @@ export function NoteField({
     <Textarea
       value={row.catatan}
       variant='notion'
+      rows={1}
       onChange={(event) => updateRow(row.id, { catatan: event.target.value })}
       onBlur={() => void saveRow(row.id)}
       placeholder='Opsional'
-      className='min-h-8 max-h-20 resize-y overflow-y-auto py-2 px-2 rounded-none text-sm'
+      className='block min-h-8 max-h-20 resize-y overflow-y-auto py-2 px-2 rounded-none text-sm leading-4'
     />
   );
 }

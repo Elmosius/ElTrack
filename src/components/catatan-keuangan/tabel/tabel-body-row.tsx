@@ -40,6 +40,7 @@ export function TabelBodyRow({
   saveRow,
 }: TabelBodyRowProps) {
   const isTransfer = Boolean(row.transferId);
+  const readOnlyFieldPadding = isTransfer ? 'px-8' : undefined;
   const handleSelectChange = (
     field: 'waktuId' | 'kantongId' | 'tipeId',
     value: string,
@@ -49,12 +50,12 @@ export function TabelBodyRow({
   };
 
   return (
-    <TableRow>
+    <TableRow className={isTransfer ? 'text-sm bg-table-accent/70' : 'text-sm'}>
       <TableCell>
         {isTransfer ? row.namaTransaksi : <TransactionNameField row={row} updateRow={updateRow} saveRow={saveRow} />}
       </TableCell>
 
-      <TableCell>
+      <TableCell className={readOnlyFieldPadding}>
         {isTransfer ? waktuLabel || '-' : <MenuSelectField
           value={row.waktuId}
           options={waktuOptions}
@@ -71,11 +72,11 @@ export function TabelBodyRow({
         />}
       </TableCell>
 
-      <TableCell>
+      <TableCell className={readOnlyFieldPadding}>
         {isTransfer ? kategoriLabel || '-' : <CategoryPopover row={row} />}
       </TableCell>
 
-      <TableCell>
+      <TableCell className={readOnlyFieldPadding}>
         {isTransfer ? kantongLabel || '-' : <MenuSelectField
           value={row.kantongId}
           options={kantongOptions}
@@ -86,7 +87,7 @@ export function TabelBodyRow({
         />}
       </TableCell>
 
-      <TableCell>
+      <TableCell className={readOnlyFieldPadding}>
         {isTransfer ? row.catatan || '-' : <NoteField
           row={row}
           updateRow={updateRow}
@@ -94,7 +95,7 @@ export function TabelBodyRow({
         />}
       </TableCell>
 
-      <TableCell>
+      <TableCell className={readOnlyFieldPadding}>
         {isTransfer ? 'Transfer' : <MenuSelectField
           value={row.tipeId}
           options={tipeOptions}
