@@ -16,7 +16,7 @@ export function MenuSelectField({ value, options, displayValue, placeholder = 'P
     <Menu>
       <MenuTrigger
         render={
-          <Button variant='plain' className='w-full h-8 rounded px-2 text-left text-sm inline-flex items-center justify-between bg-accent/45 text-foreground hover:bg-accent'>
+          <Button variant='plain' className='w-full h-8 rounded px-2 text-left text-sm inline-flex items-center justify-between bg-accent/45 text-foreground hover:bg-accent before:content-none'>
             {displayValue || placeholder}
             <ChevronDown className='size-3.5 text-muted' />
           </Button>
